@@ -1,6 +1,6 @@
 module github.com/mikaelstaldal/mynotes
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/go-faster/errors v0.8.0
