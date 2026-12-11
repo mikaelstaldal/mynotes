@@ -82,9 +82,9 @@ Each is bundled into a single self-contained, version-stamped ESM file under
 | [Preact](https://preactjs.com/) — UI framework | 10.29.7 | MIT | `third_party/preact/*.module.js` (copied verbatim, not bundled) |
 | [CodeMirror 6](https://codemirror.net/) — Markdown editor | 6.43.3 (`@codemirror/view`) | MIT | `codemirror-6.43.3.js` |
 | [markdown-it](https://github.com/markdown-it/markdown-it) — Markdown rendering | 15.0.3 | MIT | `markdown-it-15.0.3.js` |
-| [DOMPurify](https://github.com/cure53/DOMPurify) — render-time XSS gate | 3.4.17 | MPL-2.0 **OR** Apache-2.0 | `dompurify-3.4.17.js` |
+| [DOMPurify](https://github.com/cure53/DOMPurify) — render-time XSS gate | 3.5.1 | MPL-2.0 **OR** Apache-2.0 | `dompurify-3.5.1.js` |
 | [asciimath2ml](https://github.com/johtela/asciimath2ml) — AsciiMath → MathML | 1.0.8 | MPL-2.0 | `asciimath-1.0.8.js` |
-| [Mermaid](https://mermaid.js.org/) — diagram rendering | 11.12.0 | MIT | `mermaid-11.12.0.js` |
+| [Mermaid](https://mermaid.js.org/) — diagram rendering | 11.17.2 | MIT | `mermaid-11.17.2.js` |
 | [Lucide](https://lucide.dev/) — icon set (see below) | 1.25.0 | ISC | `lucide-1.25.0.js` |
 | [Emojibase](https://emojibase.dev/) — emoji dataset (see below) | 16.0.3 | MIT | `emoji-16.0.3.js` |
 
