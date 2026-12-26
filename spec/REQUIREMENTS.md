@@ -1319,7 +1319,8 @@ DOMPurify pass on the page, exactly as in the real app.
 - Only `mynotes-token` is a supported client ID. Empty scope means whole-API
   read-only access; nonempty resource scopes are rejected at request and consent.
   Grants expire after ten minutes, poll at five-second intervals with five-second
-  slow-down increments, and cap live grants at ten globally/three per socket IP.
+  slow-down increments, and enforce shared admission and persistent issuance limits
+  per `../mysuite/spec/device-login.md` (Availability and proxy attribution).
   Denial issues no token. Approved minting and single-use grant consumption commit
   together; a failed mint rolls back both. Secrets cannot be recovered after a lost
   successful exchange response. The shared client retries eligible polling failures,
@@ -1423,3 +1424,9 @@ Modal dialogs initially focus their first enabled action button (leftmost in the
 activates that button. Tab and Shift+Tab follow the native control order to reach the remaining buttons
 and any fields. Where a dismiss action is available, it precedes confirm and destructive actions;
 the conflict dialog puts Keep editing first.
+
+Device-login recovery in Settings → API Tokens lists pending requests without codes
+or approval shortcuts. Confirmed clearing cancels pending requests and retained
+denials, preserving approved exchanges and issued tokens. Observed addresses and
+client-supplied User-Agents do not prove identity. Trusted proxy configuration
+applies to the entire HTTP handler and defaults to trusting no proxy.

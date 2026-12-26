@@ -1,4 +1,20 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type APIRequestContext, type APIResponse } from '@playwright/test';
+
+// Real issuance quotas persist across tests. Clear abandoned pending requests,
+// then wait for the quota window rather than disabling production admission.
+test.beforeEach(async ({ request }) => {
+  test.setTimeout(90000);
+  await request.post('/api/v1/oauth/device/clear-pending');
+});
+async function authorize(request: APIRequestContext, override?: { form?: Record<string, string>; headers?: Record<string, string> }): Promise<APIResponse> {
+  let response!: APIResponse;
+  await expect.poll(async () => {
+    response = await request.post('/api/v1/oauth/device_authorization', { form: override?.form ?? form, headers: override?.headers });
+    return response.status();
+  }, { timeout: 70000, intervals: [1000, 2000] }).not.toBe(429);
+  expect(response.status()).toBe(200);
+  return response;
+}
 
 const form = { client_id: 'mynotes-token', name: 'E2E device', lifetime: '1m' };
 const grantType = 'urn:ietf:params:oauth:grant-type:device_code';
@@ -11,7 +27,7 @@ for (const theme of ['light', 'dark']) {
       state.closeAttempts = 0;
       window.close = () => { state.closeAttempts++; };
     }, theme);
-    const authorization = await request.post('/api/v1/oauth/device_authorization', { form });
+    const authorization = await authorize(request);
     expect(authorization.status()).toBe(200);
     const grant = await authorization.json();
     await page.goto(grant.verification_uri_complete);
@@ -20,7 +36,7 @@ for (const theme of ['light', 'dark']) {
     await expect(page.locator('.sidebar, .settings-dialog, .toolbar')).toHaveCount(0);
     await expect(page.getByText('E2E device', { exact: true })).toBeVisible();
     await expect(page.getByText(grant.user_code, { exact: true })).toBeVisible();
-    await expect(page.getByText('Requester (IP | User-Agent)', { exact: true })).toBeVisible();
+    await expect(page.getByText('Observed client IP', { exact: true })).toBeVisible();
     await expect(page.getByText(/Read-only access to the whole MyNotes API/)).toBeVisible();
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Review request' })).toHaveCount(0);
@@ -46,7 +62,7 @@ for (const theme of ['light', 'dark']) {
 
 for (const approve of [true, false]) {
   test(`script-opened consent page closes after ${approve ? 'approval' : 'denial'}`, async ({ page, request }) => {
-    const authorization = await request.post('/api/v1/oauth/device_authorization', { form });
+    const authorization = await authorize(request);
     expect(authorization.status()).toBe(200);
     const grant = await authorization.json();
     await page.goto('/device-approval.html');
@@ -64,7 +80,7 @@ for (const approve of [true, false]) {
 }
 
 test('lookup and decision errors retain recoverable consent, without closing', async ({ page, request }) => {
-  const authorization = await request.post('/api/v1/oauth/device_authorization', { form });
+  const authorization = await authorize(request);
   const grant = await authorization.json();
   await page.addInitScript(() => {
     const state = window as unknown as Window & { closeAttempts: number };
@@ -97,7 +113,7 @@ test('lookup and decision errors retain recoverable consent, without closing', a
 });
 
 test('consent and API requests retain the deployment prefix', async ({ page, request }) => {
-  const authorization = await request.post('/api/v1/oauth/device_authorization', { form });
+  const authorization = await authorize(request);
   const grant = await authorization.json();
   await page.addInitScript(() => { window.close = () => {}; });
   const apiPaths: string[] = [];
@@ -122,7 +138,7 @@ test('consent and API requests retain the deployment prefix', async ({ page, req
 
 
 test('an expired or already decided consent clears stale approval and permits another code', async ({ page, request }) => {
-  const authorization = await request.post('/api/v1/oauth/device_authorization', { form });
+  const authorization = await authorize(request);
   const grant = await authorization.json();
   await page.addInitScript(() => { window.close = () => {}; });
   await page.goto(grant.verification_uri_complete);
@@ -134,4 +150,25 @@ test('an expired or already decided consent clears stale approval and permits an
   await expect(page.getByLabel('User code', { exact: true })).toHaveValue(grant.user_code);
   await expect(page.getByRole('button', { name: 'Review request' })).toBeEnabled();
   await request.post('/api/v1/oauth/token', { form: { client_id: form.client_id, device_code: grant.device_code, grant_type: grantType } });
+});
+
+test('consent page renders attacker-controlled name and User-Agent as plain text', async ({ page, request }) => {
+  const name = '<img src=x onerror=window.__pwned=1><b>Name</b>';
+  const agent = '<script>window.__pwned=1</script> | <b>second</b> | third';
+  const authorization = await authorize(request, { form: { ...form, name }, headers: { 'User-Agent': agent } });
+  const grant = await authorization.json();
+  await page.addInitScript(() => { window.close = () => {}; });
+  let dialogs = 0;
+  page.on('dialog', d => { dialogs++; void d.dismiss(); });
+  await page.goto(grant.verification_uri_complete);
+  const details = page.locator('.device-approval');
+  await expect(details.getByText(name, { exact: true })).toBeVisible();
+  // Split at the first " | " only; the rest is client-supplied User-Agent.
+  await expect(details.getByText(agent, { exact: true })).toBeVisible();
+  await expect(page.getByText('User-Agent (client supplied)', { exact: true })).toBeVisible();
+  await expect(details.locator('img, b, script')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
+  expect(dialogs).toBe(0);
+  await page.getByRole('button', { name: 'Deny', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Denied.');
 });

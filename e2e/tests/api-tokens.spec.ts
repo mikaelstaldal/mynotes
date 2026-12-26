@@ -90,15 +90,77 @@ test('switching settings tabs preserves a loaded device request and edits', asyn
   const settings = page.locator('.settings-dialog');
   await settings.getByLabel('User code', { exact: true }).fill(grant.user_code);
   await settings.getByRole('button', { name: 'Review request' }).click();
-  await expect(settings.getByText('Tab switching', { exact: true })).toBeVisible();
+  await expect(settings.locator('.device-approval').getByText('Tab switching', { exact: true })).toBeVisible();
   await settings.getByLabel('Granted lifetime').fill('2m');
   await settings.getByRole('tab', { name: 'Integration' }).click();
-  await expect(settings.getByText('Tab switching', { exact: true })).not.toBeVisible();
+  await expect(settings.locator('.device-approval').getByText('Tab switching', { exact: true })).not.toBeVisible();
   await settings.getByRole('tab', { name: 'API Tokens', exact: true }).click();
-  await expect(settings.getByText('Tab switching', { exact: true })).toBeVisible();
+  await expect(settings.locator('.device-approval').getByText('Tab switching', { exact: true })).toBeVisible();
   await expect(settings.getByLabel('Granted lifetime')).toHaveValue('2m');
   await expect(settings.getByRole('checkbox')).toHaveCount(0);
   await settings.getByRole('button', { name: 'Deny', exact: true }).click();
   const result = await request.post('/api/v1/oauth/token', { form: { client_id: 'mynotes-token', device_code: grant.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' } });
   expect((await result.json()).error).toBe('access_denied');
 });
+
+test('pending list hides codes, renders requester as text and confirms clear', async ({ page, request }) => {
+  const auth = await request.post('/api/v1/oauth/device_authorization', {
+    form: { client_id: 'mynotes-token', name: '<b>pending recovery</b>', lifetime: '1h' },
+    headers: { 'User-Agent': '<img src=x onerror=alert(1)> | further delimiter' },
+  });
+  expect(auth.status()).toBe(200);
+  const grant = await auth.json();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const settings = page.locator('.settings-dialog');
+  await settings.getByRole('tab', { name: 'API Tokens', exact: true }).click();
+  const row = settings.locator('li').filter({ hasText: '<b>pending recovery</b>' });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('Observed client IP');
+  await expect(row).toContainText('User-Agent (client supplied)');
+  await expect(row).toContainText('<img src=x onerror=alert(1)> | further delimiter');
+  await expect(row.locator('img,b')).toHaveCount(0);
+  await expect(row).not.toContainText(grant.user_code);
+  await expect(row.locator('button,a')).toHaveCount(0);
+  await expect(settings.getByLabel('User code', { exact: true })).toHaveValue('');
+  await settings.getByRole('button', { name: 'Clear pending requests', exact: true }).click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Clear pending requests' });
+  await expect(confirmation).toContainText('Approved exchanges and existing API tokens are preserved');
+  await confirmation.getByRole('button', { name: 'Keep', exact: true }).click();
+  await expect(row).toBeVisible();
+  await settings.getByRole('button', { name: 'Clear pending requests', exact: true }).click();
+  await confirmation.getByRole('button', { name: 'Clear pending requests', exact: true }).click();
+  await expect(row).toHaveCount(0);
+});
+
+for (const approve of [true, false]) {
+  test(`pending list refreshes after ${approve ? 'approval' : 'denial'} by independently entered code`, async ({ page, request }) => {
+    const name = `Decided ${approve ? 'approved' : 'denied'}`;
+    const auth = await request.post('/api/v1/oauth/device_authorization', { form: { client_id: 'mynotes-token', name, lifetime: '1h' } });
+    expect(auth.status()).toBe(200);
+    const grant = await auth.json();
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    const settings = page.locator('.settings-dialog');
+    await settings.getByRole('tab', { name: 'API Tokens', exact: true }).click();
+    const row = settings.locator('li').filter({ hasText: name });
+    await expect(row).toBeVisible();
+    await expect(row).not.toContainText(grant.user_code);
+    // The list offers no shortcut: the code is typed, as it would be from a terminal.
+    await expect(settings.getByLabel('User code', { exact: true })).toHaveValue('');
+    await settings.getByLabel('User code', { exact: true }).fill(grant.user_code);
+    await settings.getByRole('button', { name: 'Review request' }).click();
+    await expect(settings.locator('.device-approval').getByText(name, { exact: true })).toBeVisible();
+    await settings.getByRole('button', { name: approve ? 'Approve' : 'Deny', exact: true }).click();
+    await expect(settings.getByText(approve ? /^Approved\./ : /^Denied\./)).toBeVisible();
+    await expect(row).toHaveCount(0);
+    const result = await request.post('/api/v1/oauth/token', { form: { client_id: 'mynotes-token', device_code: grant.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' } });
+    if (approve) {
+      expect(result.status()).toBe(200);
+      const issued = await result.json();
+      expect((await request.delete('/api/v1/tokens/' + issued.slug)).status()).toBe(204);
+    } else {
+      expect((await result.json()).error).toBe('access_denied');
+    }
+  });
+}

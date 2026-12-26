@@ -13,6 +13,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/signal"
@@ -25,6 +26,7 @@ import (
 	"time"
 
 	"github.com/mikaelstaldal/go-server-common/auth"
+	"github.com/mikaelstaldal/go-server-common/clientip"
 	"github.com/mikaelstaldal/go-server-common/csrf"
 	"github.com/mikaelstaldal/go-server-common/hostguard"
 	"github.com/mikaelstaldal/go-server-common/httputil"
@@ -49,6 +51,18 @@ const databaseName = "mynotes.sqlite"
 // uploads, but keep a global ceiling to blunt memory-exhaustion attacks.
 const maxRequestBody = 10 << 20 // 10 MiB
 
+var configuredClientIP *clientip.Policy
+
+func trustedProxyPolicy(cidrs []string) (*clientip.Policy, error) {
+	for _, cidr := range cidrs {
+		p, err := netip.ParsePrefix(cidr)
+		if err == nil && p.Bits() == 0 {
+			return nil, fmt.Errorf("universal trusted proxy CIDR is forbidden: %s", cidr)
+		}
+	}
+	return clientip.New(cidrs...)
+}
+
 func main() {
 	version := flag.Bool("version", false, "print version information and exit")
 	port := flag.Int("port", 8080, "HTTP listen port")
@@ -64,7 +78,14 @@ func main() {
 	demoData := flag.Bool("demo", false, "fill the database with demo notes, artifacts, and tags, then exit")
 	demoServer := flag.Bool("demo-server", false, "serve the web UI in demo mode: no database, no REST API — the browser stores everything locally (takes no -data)")
 	demoBundle := flag.String("demo-bundle", "", "write a self-contained static demo bundle to this new directory and exit (takes no -data)")
+	var trustedProxies []string
+	flag.Func("trusted-proxy", "trusted proxy CIDR (repeatable)", func(value string) error { trustedProxies = append(trustedProxies, value); return nil })
 	flag.Parse()
+	var err error
+	configuredClientIP, err = trustedProxyPolicy(trustedProxies)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if *version {
 		printVersion()
@@ -639,6 +660,7 @@ func serverMiddleware(next http.Handler, policy *hostguard.Policy, publicURL, ba
 		httpHandler = stores[0].Bearer(httpHandler, next)
 	}
 	httpHandler = publicAPIDiscovery(httpHandler, next)
+	httpHandler = configuredClientIP.Middleware(httpHandler)
 	httpHandler = csrf.MiddlewareOrigins(policy.Origins()...)(httpHandler)
 	httpHandler = httputil.SecurityHeaders(httputil.SecurityHeadersOptions{
 		CSP:            csp,

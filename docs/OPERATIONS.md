@@ -343,3 +343,24 @@ MyNotes binds to `127.0.0.1` by default and is never directly exposed to the int
 | 443  | TCP      | HTTPS (reverse-proxy → MyNotes)          |
 
 The MyNotes process itself (port 8080) must not be reachable from outside the server.
+
+## Device login availability and trusted proxies
+
+Use repeatable `-trusted-proxy CIDR` only for controlled reverse proxy networks.
+No proxy is trusted by default; malformed and universal-trust CIDRs fail startup.
+The policy applies to all routes, including authentication logging. Configure nginx
+with `proxy_set_header X-Forwarded-For $remote_addr;` for a single proxy, and trust
+only that proxy's socket CIDR. Other proxies must overwrite incoming forwarding
+headers or append the peer address actually observed. Do not trust arbitrary
+forwarded addresses, forwarded Host, or public URL configuration as client identity.
+
+Apply ingress HTTP rate limits to authorization and polling traffic as well as
+other API traffic. Shared issuance quotas only count successful authorizations;
+they do not limit failed HTTP requests or polling. Admission and quota policy is
+defined in `../mysuite/spec/device-login.md`, Availability and proxy attribution.
+Finite anonymous global limits can still be exhausted by distributed requesters.
+
+Settings → API Tokens can clear pending logins and retained denials. Clearing
+preserves approved exchanges and existing tokens and does not refund issuance
+quota; recovery may require waiting for a quota window or approved grant expiry.
+The authenticated `mynotes-token create` command remains available as a fallback.

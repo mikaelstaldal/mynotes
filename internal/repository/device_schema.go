@@ -30,3 +30,12 @@ var schemaV8 = []string{
  )`,
 	deviceSchemaV8,
 }
+
+// deviceAdmissionSchemaV10 freezes go-server-common v1.18.0 AdmissionDDL.
+const deviceAdmissionSchemaV10 = `CREATE TABLE device_authorization_rates (
+ requester TEXT PRIMARY KEY NOT NULL,
+ window_start TEXT NOT NULL,
+ issued INTEGER NOT NULL
+)`
+
+var schemaV10 = []string{deviceAdmissionSchemaV10}

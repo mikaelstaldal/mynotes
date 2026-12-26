@@ -641,7 +641,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/DeviceAuthorization'}
         default:
-          description: OAuth error (400 validation, 429 cap, 500 server error; bearer credentials return 401/403)
+          description: OAuth error (400 validation, 429 admission cap or persistent issuance quota (temporarily_unavailable), 500 server error; bearer credentials return 401/403)
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
@@ -674,6 +674,42 @@ paths:
               schema: {$ref: '#/components/schemas/DeviceToken'}
         default:
           description: OAuth error
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /oauth/device/pending:
+    get:
+      operationId: pendingDeviceRequests
+      summary: List live pending logins (full access only; bearer refused)
+      responses:
+        '200':
+          description: Pending requests; user codes must not be used to shortcut independent terminal comparison
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/DeviceRequest'}
+        default:
+          description: Authentication or server error
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /oauth/device/clear-pending:
+    post:
+      operationId: clearPendingDeviceRequests
+      summary: Clear pending logins and retained denials (full access and CSRF required; bearer refused)
+      responses:
+        '200':
+          description: Cleared requests; approved exchanges and tokens are preserved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cleared]
+                properties:
+                  cleared: {type: integer, minimum: 0}
+        default:
+          description: Authentication, CSRF or server error
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}

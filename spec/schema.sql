@@ -1,5 +1,5 @@
 -- Generated from a freshly migrated database. See AGENTS.md.
-PRAGMA user_version = 9;
+PRAGMA user_version = 10;
 
 CREATE TABLE api_tokens (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -16,6 +16,12 @@ CREATE TABLE artifacts (
 		content_type TEXT NOT NULL,
 		created_at   TEXT NOT NULL
 	);
+
+CREATE TABLE device_authorization_rates (
+ requester TEXT PRIMARY KEY NOT NULL,
+ window_start TEXT NOT NULL,
+ issued INTEGER NOT NULL
+);
 
 CREATE TABLE device_authorizations (
  device_code_hash BLOB PRIMARY KEY NOT NULL,

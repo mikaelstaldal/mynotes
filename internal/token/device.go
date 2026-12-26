@@ -18,7 +18,10 @@ import (
 // grant transaction so token issuance and grant consumption are atomic.
 func (s Store) DeviceGrant(verificationURI string) *devicegrant.Server {
 	return &devicegrant.Server{
-		DB: s.DB, ClientIDs: []string{"mynotes-token"}, VerificationURI: verificationURI, AllowEmptyScope: true,
+		TTL: 10 * time.Minute, Interval: 5 * time.Second,
+		MaxPending: 10, MaxPerRequester: 3, MaxRetained: 100,
+		RateLimits: &devicegrant.AuthorizationRateLimits{Global: 30, PerRequester: 6, Window: time.Minute},
+		DB:         s.DB, ClientIDs: []string{"mynotes-token"}, VerificationURI: verificationURI, AllowEmptyScope: true,
 		ValidateScope: func(ctx context.Context, tx *sql.Tx, scope []string) error {
 			if len(scope) != 0 {
 				return fmt.Errorf("MyNotes does not support resource scopes")
@@ -54,6 +57,8 @@ func DeviceVerificationURI(publicURL, addr string, port int) string {
 func MountDeviceGrant(mux *http.ServeMux, grant *devicegrant.Server) {
 	mux.HandleFunc("POST /api/v1/oauth/device_authorization", grant.Authorize)
 	mux.HandleFunc("POST /api/v1/oauth/token", grant.Poll)
+	mux.HandleFunc("GET /api/v1/oauth/device/pending", grant.Pending)
+	mux.HandleFunc("POST /api/v1/oauth/device/clear-pending", grant.ClearPending)
 	mux.HandleFunc("GET /api/v1/oauth/device/{user_code}", grant.Approval)
 	mux.HandleFunc("POST /api/v1/oauth/device/{user_code}", grant.Approval)
 }

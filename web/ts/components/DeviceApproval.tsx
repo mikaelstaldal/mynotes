@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { Requester } from './Requester.js';
 import { api, NotFoundError } from '../api/client.js';
 import type { components } from '../api/types.js';
 
@@ -75,7 +76,7 @@ export function DeviceApproval({ onDecision, closeWhenDone = false }: Props) {
         <dt>User code</dt><dd><strong>{request.user_code}</strong></dd>
         <dt>Client</dt><dd>{request.client_id}</dd>
         <dt>Token name</dt><dd>{request.name}</dd>
-        <dt>Requester (IP | User-Agent)</dt><dd class="device-requester">{request.requester}</dd>
+        <Requester value={request.requester} />
         <dt>Requested</dt><dd>{Math.max(0, Math.floor((Date.now() - new Date(request.created_at).getTime()) / 60000))} minutes ago ({new Date(request.created_at).toLocaleString()})</dd>
         <dt>Requested access</dt><dd>Read-only access to the whole MyNotes API: all notes, search, tags, artifacts, icons and Markdown downloads. No writes or token management.</dd>
         <dt>Requested lifetime</dt><dd>{request.lifetime}</dd>

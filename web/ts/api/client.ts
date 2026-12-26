@@ -128,6 +128,8 @@ export const api = {
     revoke: (slug: string) => request<void>('DELETE', `/tokens/${encodeURIComponent(slug)}`),
   },
   device: {
+    pending: () => request<components['schemas']['DeviceRequest'][]>('GET', '/oauth/device/pending'),
+    clearPending: () => request<{ cleared: number }>('POST', '/oauth/device/clear-pending'),
     get: (code: string) => request<components['schemas']['DeviceRequest']>('GET', `/oauth/device/${encodeURIComponent(code)}`),
     decide: (code: string, decision: components['schemas']['DeviceDecision']) =>
       request<{ approved: boolean }>('POST', `/oauth/device/${encodeURIComponent(code)}`, decision),

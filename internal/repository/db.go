@@ -23,6 +23,7 @@ var migrations = [][]string{
 	schemaV7,
 	schemaV8,
 	schemaV9,
+	schemaV10,
 }
 
 // linksSchemaVersion is the schema version that introduces the note_links table
