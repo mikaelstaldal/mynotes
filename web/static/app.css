@@ -1531,6 +1531,8 @@ main.note-view-main {
 .settings-field > input,
 .settings-field > select {
   width: 100%;
+  /* Native input/select heights differ across system fonts and platforms. */
+  height: 2.625rem;
 }
 
 .settings-hint {
