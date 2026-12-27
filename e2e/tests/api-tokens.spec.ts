@@ -8,11 +8,22 @@ test('API Tokens tab lists whole-API access and expiry and confirms revocation',
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = page.locator('.settings-dialog');
-  await expect(settings.getByRole('tab', { name: 'Integration' })).toHaveAttribute('aria-selected', 'true');
+  await expect(settings.getByRole('tab', { name: 'General' })).toHaveAttribute('aria-selected', 'true');
   await expect(settings.getByLabel('MyMail URL')).toBeVisible();
+  await expect(settings.getByLabel('Theme', { exact: true })).toBeVisible();
+  const fieldStyles = await settings.locator('.settings-field > input, .settings-field > select').evaluateAll(fields =>
+    fields.map(field => {
+      const style = getComputedStyle(field);
+      const box = field.getBoundingClientRect();
+      return { width: box.width, height: box.height, padding: style.padding, border: style.border,
+        radius: style.borderRadius, background: style.backgroundColor, color: style.color, fontFamily: style.fontFamily, fontSize: style.fontSize, fontWeight: style.fontWeight };
+    }));
+  expect(fieldStyles).toHaveLength(2);
+  expect(fieldStyles[0]).toEqual(fieldStyles[1]);
   await expect(settings.getByRole('heading', { name: 'Existing tokens' })).not.toBeVisible();
   await settings.getByRole('tab', { name: 'API Tokens', exact: true }).click();
   await expect(settings.getByLabel('MyMail URL')).not.toBeVisible();
+  await expect(settings.getByLabel('Theme', { exact: true })).not.toBeVisible();
   const row = settings.locator('.api-token-list li').filter({ hasText: token.slug });
   await expect(row).toContainText('Settings token');
   await expect(settings.getByText(/read-only access to the whole MyNotes API/)).toBeVisible();
@@ -26,7 +37,7 @@ test('API Tokens tab lists whole-API access and expiry and confirms revocation',
   await expect(review).toBeDisabled();
   await code.fill('BCDF-GHJK');
   await expect(review).toBeEnabled();
-  await settings.getByRole('tab', { name: 'Integration' }).click();
+  await settings.getByRole('tab', { name: 'General' }).click();
   await settings.getByRole('tab', { name: 'API Tokens', exact: true }).click();
   await expect(code).toHaveValue('BCDF-GHJK');
   await row.getByRole('button', { name: 'Revoke', exact: true }).click();
@@ -49,7 +60,7 @@ test('API Tokens tab lists whole-API access and expiry and confirms revocation',
   const access = await request.get('/api/v1/notes', { headers: { Authorization: `Bearer ${token.token}` } });
   expect(access.status()).toBe(401);
   await settings.getByRole('tab', { name: 'API Tokens', exact: true }).press('ArrowLeft');
-  await expect(settings.getByRole('tab', { name: 'Integration' })).toBeFocused();
+  await expect(settings.getByRole('tab', { name: 'General' })).toBeFocused();
   await expect(settings.getByLabel('MyMail URL')).toBeVisible();
 
 });
@@ -92,7 +103,7 @@ test('switching settings tabs preserves a loaded device request and edits', asyn
   await settings.getByRole('button', { name: 'Review request' }).click();
   await expect(settings.locator('.device-approval').getByText('Tab switching', { exact: true })).toBeVisible();
   await settings.getByLabel('Granted lifetime').fill('2m');
-  await settings.getByRole('tab', { name: 'Integration' }).click();
+  await settings.getByRole('tab', { name: 'General' }).click();
   await expect(settings.locator('.device-approval').getByText('Tab switching', { exact: true })).not.toBeVisible();
   await settings.getByRole('tab', { name: 'API Tokens', exact: true }).click();
   await expect(settings.locator('.device-approval').getByText('Tab switching', { exact: true })).toBeVisible();

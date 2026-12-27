@@ -62,7 +62,6 @@ function SettingsShell({ onClose, describedBy, children }: ShellProps) {
         aria-describedby={describedBy}
         onClick={(e) => e.stopPropagation()}>
         <h2 id="settings-title" class="settings-title">Settings</h2>
-        <ThemeSetting />
         {children}
       </div>
     </div>
@@ -75,6 +74,7 @@ function SettingsShell({ onClose, describedBy, children }: ShellProps) {
 function DemoSettings({ onClose }: Props) {
   return (
     <SettingsShell onClose={onClose} describedBy="settings-demo-body">
+      <ThemeSetting />
       <p id="settings-demo-body" class="settings-body">
         Theme changes are saved in this browser. API tokens and device login need a server. The MyMail URL and “Send as email” needs a server to relay the message — this
         demo has none. Choose Auto to follow your browser’s color scheme.
@@ -88,15 +88,15 @@ function DemoSettings({ onClose }: Props) {
 
 // Both panels remain mounted to retain in-progress device approval across tabs.
 function MymailSettings({ onClose }: Props) {
-  const [tab, setTab] = useState<'integration' | 'tokens'>('integration');
-  const integrationRef = useRef<HTMLButtonElement>(null);
+  const [tab, setTab] = useState<'general' | 'tokens'>('general');
+  const generalRef = useRef<HTMLButtonElement>(null);
   const tokensRef = useRef<HTMLButtonElement>(null);
   function tabKey(e: KeyboardEvent) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();
-    const next = e.key === 'Home' ? 'integration' : e.key === 'End' ? 'tokens' : tab === 'integration' ? 'tokens' : 'integration';
+    const next = e.key === 'Home' ? 'general' : e.key === 'End' ? 'tokens' : tab === 'general' ? 'tokens' : 'general';
     setTab(next);
-    (next === 'integration' ? integrationRef : tokensRef).current?.focus();
+    (next === 'general' ? generalRef : tokensRef).current?.focus();
   }
   // The override alone, not the effective URL: an empty field means "follow the
   // server", which the placeholder and the hint below spell out.
@@ -119,10 +119,11 @@ function MymailSettings({ onClose }: Props) {
   return (
     <SettingsShell onClose={onClose}>
       <div class="settings-tabs" role="tablist" aria-label="Settings tabs">
-        <button type="button" role="tab" ref={integrationRef} tabIndex={tab === 'integration' ? 0 : -1} onKeyDown={tabKey} aria-selected={tab === 'integration'} aria-controls="settings-integration" id="tab-integration" onClick={() => setTab('integration')}>Integration</button>
+        <button type="button" role="tab" ref={generalRef} tabIndex={tab === 'general' ? 0 : -1} onKeyDown={tabKey} aria-selected={tab === 'general'} aria-controls="settings-general" id="tab-general" onClick={() => setTab('general')}>General</button>
         <button type="button" role="tab" ref={tokensRef} tabIndex={tab === 'tokens' ? 0 : -1} onKeyDown={tabKey} aria-selected={tab === 'tokens'} aria-controls="settings-tokens" id="tab-tokens" onClick={() => setTab('tokens')}>API Tokens</button>
       </div>
-      <div id="settings-integration" role="tabpanel" aria-labelledby="tab-integration" hidden={tab !== 'integration'}>
+      <div id="settings-general" role="tabpanel" aria-labelledby="tab-general" hidden={tab !== 'general'}>
+      <ThemeSetting />
       <form onSubmit={handleSubmit}>
         <label class="settings-field">
           <span>MyMail URL</span>

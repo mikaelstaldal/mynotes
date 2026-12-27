@@ -737,8 +737,8 @@ existing-note editor (`/notes/{slug}/edit`).
   **Light**, **Dark** in both server and demo builds. Auto is the default for absent or invalid
   preferences and follows the browser's `prefers-color-scheme` at startup and live. Explicit
   Light or Dark overrides the browser. Changes take effect immediately and persist locally
-  across reloads; existing explicit preferences are retained. Theme selection is outside the
-  **Integration** and **API Tokens** tabs (see **API tokens and device login**). The **MyMail URL**
+  across reloads; existing explicit preferences are retained. Theme selection is in the **General** tab alongside the MyMail URL; server builds also offer
+  an **API Tokens** tab (see **API tokens and device login**). The **MyMail URL**
   field (see **MyMail integration**) shows the user's override; leaving it empty
   means "use the URL the server derived", which the placeholder and a hint below
   the field name. Saving validates the URL and reports why one is refused —
@@ -1333,7 +1333,7 @@ DOMPurify pass on the page, exactly as in the real app.
   Login/create write only the secret to stdout or an exclusive new 0600 output
   file reserved before issuance; failures remove that file. HTTPS is required
   except literal loopback IPs; redirects/environment proxies are disabled.
-- Settings has separate Integration and API Tokens tabs. Tokens lists names/slugs
+- Settings has separate General and API Tokens tabs. Tokens lists names/slugs
   and expiry with confirmed revocation, and manual device-code consent; no direct
   token-creation form. Review request is visibly grey and disabled until a nonblank
   code is entered. Switching tabs retains a loaded request and lifetime edits.

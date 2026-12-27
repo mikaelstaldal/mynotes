@@ -478,7 +478,7 @@ main.overview-main {
 
 .toolbar input[type="search"] { flex: 1; }
 
-input, textarea {
+input, textarea, .settings-field > select {
   padding: 0.5rem;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -1528,7 +1528,8 @@ main.note-view-main {
   color: var(--muted);
 }
 
-.settings-field > input {
+.settings-field > input,
+.settings-field > select {
   width: 100%;
 }
 
