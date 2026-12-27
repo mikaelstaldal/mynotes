@@ -2093,7 +2093,23 @@ a.tag-chip:hover { border-color: var(--link); color: var(--link); }
 /* Token management and the separate device consent page. */
 .settings-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
 .settings-tabs [aria-selected="true"] { background: var(--hover-bg); font-weight: 600; }
-.settings-dialog { max-height: 90vh; overflow-y: auto; }
+/* Settings needs room for device consent and token details. */
+.settings-overlay {
+  justify-content: flex-start;
+  padding: 16px;
+}
+.settings-dialog {
+  width: min(640px, 100%);
+  max-height: 100%;
+  min-width: 0;
+  overflow-y: auto;
+}
+.settings-dialog p,
+.settings-dialog dd,
+.settings-dialog li { overflow-wrap: anywhere; }
+.settings-dialog input { max-width: 100%; }
+.settings-dialog .device-actions { flex-wrap: wrap; }
+.settings-dialog .device-approval dl { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
 .device-review:disabled { background: var(--hover-bg); color: var(--muted); opacity: .55; cursor: not-allowed; }
 .device-approval dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; }
 .device-approval dd { margin: 0; overflow-wrap: anywhere; }
